@@ -120,6 +120,49 @@ bool MahjongGame::CheckKong(TileType tile, const PlayerState& player)
     return count >= 3;
 }
 
+bool MahjongGame::CheckChow(TileType tile, const PlayerState& player, int& chowType)
+{
+    chowType = 0;
+    
+    Tile discardTile(tile);
+    TileSuit suit = discardTile.GetSuit();
+    int val = discardTile.GetNumericValue();
+    
+    bool hasPrev1 = false, hasPrev2 = false;
+    bool hasNext1 = false, hasNext2 = false;
+    
+    for (const Tile& t : player.hand)
+    {
+        if (t.GetSuit() != suit) continue;
+        
+        int tVal = t.GetNumericValue();
+        if (tVal == val - 1) hasPrev1 = true;
+        if (tVal == val - 2) hasPrev2 = true;
+        if (tVal == val + 1) hasNext1 = true;
+        if (tVal == val + 2) hasNext2 = true;
+    }
+    
+    bool canChow = false;
+    
+    if (val >= 3 && hasPrev1 && hasPrev2)
+    {
+        chowType = 1;
+        canChow = true;
+    }
+    else if (val >= 2 && val <= 8 && hasPrev1 && hasNext1)
+    {
+        chowType = 2;
+        canChow = true;
+    }
+    else if (val <= 7 && hasNext1 && hasNext2)
+    {
+        chowType = 3;
+        canChow = true;
+    }
+    
+    return canChow;
+}
+
 bool MahjongGame::IsTriplet(TileType t1, TileType t2, TileType t3)
 {
     return (t1 == t2) && (t2 == t3);
@@ -284,6 +327,65 @@ void MahjongGame::DoKong(PlayerState& player, TileType tile)
         {
             it = player.hand.erase(it);
             removed++;
+        }
+        else
+        {
+            ++it;
+        }
+    }
+    
+    player.melds.push_back(meld);
+}
+
+void MahjongGame::DoChow(PlayerState& player, TileType tile, int chowType)
+{
+    std::vector<Tile> meld;
+    Tile discardTile(tile);
+    TileSuit suit = discardTile.GetSuit();
+    int val = discardTile.GetNumericValue();
+    
+    TileType t1, t2, t3;
+    
+    if (chowType == 1)
+    {
+        t1 = (TileType)((int)tile - 2);
+        t2 = (TileType)((int)tile - 1);
+        t3 = tile;
+    }
+    else if (chowType == 2)
+    {
+        t1 = (TileType)((int)tile - 1);
+        t2 = tile;
+        t3 = (TileType)((int)tile + 1);
+    }
+    else
+    {
+        t1 = tile;
+        t2 = (TileType)((int)tile + 1);
+        t3 = (TileType)((int)tile + 2);
+    }
+    
+    meld.push_back(Tile(t1));
+    meld.push_back(Tile(t2));
+    meld.push_back(Tile(t3));
+    
+    bool removedT1 = false, removedT2 = false;
+    
+    for (auto it = player.hand.begin(); it != player.hand.end(); )
+    {
+        if (!removedT1 && it->type == t1)
+        {
+            it = player.hand.erase(it);
+            removedT1 = true;
+        }
+        else if (!removedT2 && it->type == t2)
+        {
+            it = player.hand.erase(it);
+            removedT2 = true;
+        }
+        else if (it->type == t3)
+        {
+            it = player.hand.erase(it);
         }
         else
         {

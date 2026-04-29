@@ -533,6 +533,8 @@ void AITurn()
                 return;
             }
             
+            int chowType = 0;
+            BOOL canChow = g_game.CheckChow(discarded.type, g_game.GetHumanState(), chowType);
             BOOL canKong = g_game.CheckKong(discarded.type, g_game.GetHumanState());
             BOOL canPung = g_game.CheckPung(discarded.type, g_game.GetHumanState());
             
@@ -576,6 +578,51 @@ void AITurn()
                 if (MessageBox(g_hWndMain, L"是否碰牌？", L"操作选择", MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
                     g_game.DoPung(g_game.GetHumanState(), discarded.type);
+                    if (!g_game.GetDiscards().empty())
+                    {
+                        g_game.GetDiscards().pop_back();
+                    }
+                    
+                    g_game.SetPhase(PHASE_DISCARD);
+                    g_game.SetTurn(PLAYER_HUMAN);
+                    InvalidateRect(g_hWndMain, nullptr, FALSE);
+                    return;
+                }
+            }
+            
+            if (canChow)
+            {
+                const wchar_t* chowDesc = L"";
+                Tile t(discarded.type);
+                int val = t.GetNumericValue();
+                const wchar_t* suitName = L"";
+                switch (t.GetSuit())
+                {
+                case SUIT_WAN: suitName = L"万"; break;
+                case SUIT_TIAO: suitName = L"条"; break;
+                case SUIT_TONG: suitName = L"筒"; break;
+                }
+                
+                wchar_t chowText[128];
+                if (chowType == 1)
+                {
+                    swprintf_s(chowText, L"是否吃牌？（%d%s、%d%s、%d%s）", 
+                        val - 2, suitName, val - 1, suitName, val, suitName);
+                }
+                else if (chowType == 2)
+                {
+                    swprintf_s(chowText, L"是否吃牌？（%d%s、%d%s、%d%s）", 
+                        val - 1, suitName, val, suitName, val + 1, suitName);
+                }
+                else
+                {
+                    swprintf_s(chowText, L"是否吃牌？（%d%s、%d%s、%d%s）", 
+                        val, suitName, val + 1, suitName, val + 2, suitName);
+                }
+                
+                if (MessageBox(g_hWndMain, chowText, L"操作选择", MB_YESNO | MB_ICONQUESTION) == IDYES)
+                {
+                    g_game.DoChow(g_game.GetHumanState(), discarded.type, chowType);
                     if (!g_game.GetDiscards().empty())
                     {
                         g_game.GetDiscards().pop_back();

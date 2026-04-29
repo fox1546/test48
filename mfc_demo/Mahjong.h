@@ -148,12 +148,14 @@ public:
     
     bool CheckPung(TileType tile, const PlayerState& player);
     bool CheckKong(TileType tile, const PlayerState& player);
+    bool CheckChow(TileType tile, const PlayerState& player, int& chowType);
     bool CheckHu(const std::vector<Tile>& hand);
     bool CheckWaitingHu(const std::vector<Tile>& hand);
     int CountTilesOfType(TileType type, const std::vector<Tile>& tiles);
     
     void DoPung(PlayerState& player, TileType tile);
     void DoKong(PlayerState& player, TileType tile);
+    void DoChow(PlayerState& player, TileType tile, int chowType);
     
     GamePhase GetPhase() const { return m_phase; }
     PlayerTurn GetTurn() const { return m_turn; }
