@@ -533,7 +533,10 @@ void AITurn()
                 return;
             }
             
-            if (g_game.CheckKong(discarded.type, g_game.GetHumanState()))
+            BOOL canKong = g_game.CheckKong(discarded.type, g_game.GetHumanState());
+            BOOL canPung = g_game.CheckPung(discarded.type, g_game.GetHumanState());
+            
+            if (canKong)
             {
                 if (MessageBox(g_hWndMain, L"是否杠牌？", L"操作选择", MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
@@ -567,7 +570,8 @@ void AITurn()
                     return;
                 }
             }
-            else if (g_game.CheckPung(discarded.type, g_game.GetHumanState()))
+            
+            if (canPung)
             {
                 if (MessageBox(g_hWndMain, L"是否碰牌？", L"操作选择", MB_YESNO | MB_ICONQUESTION) == IDYES)
                 {
@@ -584,7 +588,32 @@ void AITurn()
                 }
             }
 
-            g_game.SetPhase(PHASE_DRAW);
+            if (g_game.GetWallCount() > 0)
+            {
+                Tile tile = g_game.DrawTile();
+                if (tile.type != TILE_COUNT)
+                {
+                    g_game.GetHumanState().hand.push_back(tile);
+                    g_game.GetHumanState().SortHand();
+                    
+                    if (g_game.CheckHu(g_game.GetHumanState().hand))
+                    {
+                        g_game.SetPhase(PHASE_GAME_OVER);
+                        MessageBox(g_hWndMain, L"恭喜！自摸！你赢了！", L"游戏结束", MB_OK | MB_ICONINFORMATION);
+                        CheckGameEnd();
+                        return;
+                    }
+                }
+            }
+            else
+            {
+                MessageBox(g_hWndMain, L"牌堆已空，平局！", L"游戏结束", MB_OK | MB_ICONINFORMATION);
+                g_game.SetPhase(PHASE_GAME_OVER);
+                CheckGameEnd();
+                return;
+            }
+
+            g_game.SetPhase(PHASE_DISCARD);
             g_game.SetTurn(PLAYER_HUMAN);
             InvalidateRect(g_hWndMain, nullptr, FALSE);
         }
